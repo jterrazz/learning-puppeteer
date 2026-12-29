@@ -1,5 +1,5 @@
 const puppeteer = require('puppeteer');
-const devices = require('puppeteer/DeviceDescriptors');
+const { KnownDevices: devices } = puppeteer;
 
 /*
 Ideas for faster loading:
@@ -42,7 +42,7 @@ class Scrapper {
 
         await page.emulate(devices['iPhone X']);
         await page.goto('https://www.google.fr');
-        await page.focus('#tsf > div:nth-child(2) > div.A7Yvie.emca > div.zGVn2e > div > div.a4bIc > input');
+        await page.focus('[name="q"]');
         await page.keyboard.type('i am typing using puppeteer !');
         await page.screenshot({ path: 'keyboard.png' });
     }
@@ -62,13 +62,23 @@ class Scrapper {
     }
 }
 
-const scrapper = new Scrapper();
-scrapper
-    .spawn()
-    .then(async () => {
+async function run() {
+    const scrapper = new Scrapper();
+    await scrapper.spawn();
+    try {
         await scrapper.getPageTitle();
         await scrapper.controlMobileKeyboard();
         await scrapper.scrapLinks();
+    } finally {
         await scrapper.kill();
-    })
-    .catch(console.error);
+    }
+}
+
+if (require.main === module) {
+    run().catch(error => {
+        console.error(error);
+        process.exitCode = 1;
+    });
+}
+
+module.exports = Scrapper;
